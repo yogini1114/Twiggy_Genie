@@ -1,5 +1,3 @@
-"""Gemini Interactions API agent runner for Twiggy Genie (Python/FastAPI)."""
-
 from __future__ import annotations
 
 import json
