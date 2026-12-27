@@ -1,5 +1,3 @@
-"""Evaluation suite runner for Twiggy Genie (pure stdlib deterministic MCP + optional Gemini agent)."""
-
 from __future__ import annotations
 
 import re
