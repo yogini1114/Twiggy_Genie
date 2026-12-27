@@ -1,5 +1,3 @@
-"""FastAPI entry point for Twiggy Genie (Python + FastAPI + React UI + Streamable HTTP MCP)."""
-
 from __future__ import annotations
 
 import asyncio
@@ -786,7 +784,6 @@ def eval_run(body: EvalRunRequest) -> dict[str, Any]:
     return {"summary": summary, **summary}
 
 
-# ─── Serve Built React + Tailwind UI (fallback to static/index.html) ─────────
 
 
 if FRONTEND_ASSETS.exists():
