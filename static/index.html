@@ -1,0 +1,1064 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Twiggy Genie — FastAPI Edition</title>
+  <style>
+    :root {
+      --bg: #FAF9F7;
+      --surface: #FFFFFF;
+      --surface-muted: #F3F1ED;
+      --border: #E6E2DC;
+      --text: #1F1A17;
+      --text-muted: #6C635C;
+      --accent: #EA580C;
+      --accent-hover: #C2410C;
+      --accent-soft: #FFF1E7;
+      --ok: #15803D;
+      --ok-soft: #DCFCE7;
+      --bad: #B91C1C;
+      --bad-soft: #FEE2E2;
+      --warn: #A16207;
+      --warn-soft: #FEF9C3;
+      --radius: 14px;
+      --shadow: 0 2px 10px rgba(31, 26, 23, 0.05);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    button, input, select, textarea { font-family: inherit; font-size: inherit; }
+    button {
+      cursor: pointer;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-weight: 600;
+      transition: background .15s, border-color .15s, opacity .15s;
+    }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-ghost { background: transparent; color: var(--text); border-color: var(--border); }
+    .btn-ghost:hover:not(:disabled) { background: var(--surface-muted); }
+    .btn-danger { background: var(--bad-soft); color: var(--bad); border-color: #FECACA; }
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 10px;
+      padding: 9px 12px;
+      color: var(--text);
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    .hidden { display: none !important; }
+
+    /* Auth Screen */
+    .auth-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: var(--shadow);
+    }
+    .brand-row { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+    .brand-mark {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: var(--accent); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 16px;
+    }
+    .brand-title { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+    .brand-sub { font-size: 12px; color: var(--text-muted); }
+    .tabs { display: flex; gap: 6px; background: var(--surface-muted); padding: 4px; border-radius: 12px; margin-bottom: 16px; }
+    .tab-btn { flex: 1; background: transparent; color: var(--text-muted); padding: 7px 10px; }
+    .tab-btn.active { background: #fff; color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+    .field { margin-bottom: 11px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .demo-box {
+      margin-top: 14px; padding: 10px 12px; border-radius: 10px;
+      background: var(--accent-soft); border: 1px solid #FED7AA;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px;
+    }
+    .err-banner {
+      padding: 9px 12px; border-radius: 10px; background: var(--bad-soft);
+      color: var(--bad); font-size: 12px; margin-bottom: 10px; border: 1px solid #FECACA;
+    }
+
+    /* App Shell */
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(255,255,255,0.92); backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 18px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .nav-group { display: flex; align-items: center; gap: 6px; }
+    .nav-btn { background: transparent; color: var(--text-muted); padding: 7px 12px; border-radius: 9px; }
+    .nav-btn.active { background: var(--accent-soft); color: var(--accent); }
+    .user-meta { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 6px;
+      background: var(--surface-muted); color: var(--text); font-size: 11px; font-weight: 600;
+    }
+    .badge-ok { background: var(--ok-soft); color: var(--ok); }
+    .badge-warn { background: var(--warn-soft); color: var(--warn); }
+    .badge-bad { background: var(--bad-soft); color: var(--bad); }
+
+    .layout {
+      max-width: 1320px; margin: 0 auto; padding: 18px;
+      display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start;
+    }
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); box-shadow: var(--shadow);
+    }
+    .panel-head {
+      padding: 14px 16px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .panel-title { font-weight: 700; font-size: 15px; }
+    .panel-sub { font-size: 12px; color: var(--text-muted); }
+
+    /* Chat */
+    .chat-list {
+      min-height: 360px; max-height: 60vh; overflow-y: auto;
+      padding: 16px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .msg { max-width: 85%; padding: 10px 13px; border-radius: 14px; white-space: pre-wrap; word-wrap: break-word; }
+    .msg-user { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+    .msg-ai { align-self: flex-start; background: var(--surface-muted); color: var(--text); border-bottom-left-radius: 4px; width: fit-content; max-width: 92%; }
+    .trace-box {
+      margin-top: 8px; border: 1px solid var(--border); background: #fff;
+      border-radius: 10px; padding: 8px 10px; font-size: 12px;
+    }
+    .trace-item { padding: 4px 0; border-top: 1px dashed var(--border); display: flex; justify-content: space-between; gap: 8px; }
+    .trace-item:first-child { border-top: none; }
+    .cards-grid {
+      margin-top: 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 8px;
+    }
+    .dish-card {
+      background: #fff; border: 1px solid var(--border); border-radius: 11px; padding: 10px;
+      display: flex; flex-direction: column; gap: 6px; justify-content: space-between;
+    }
+    .dish-name { font-weight: 700; font-size: 13px; }
+    .dish-meta { font-size: 11px; color: var(--text-muted); }
+    .chat-composer {
+      padding: 12px 14px; border-top: 1px solid var(--border);
+      display: flex; gap: 8px; align-items: center;
+    }
+    .quick-prompts { padding: 10px 14px 0; display: flex; gap: 6px; flex-wrap: wrap; }
+    .quick-btn { font-size: 12px; font-weight: 500; padding: 5px 10px; border-radius: 8px; background: var(--surface-muted); color: var(--text); border: 1px solid var(--border); }
+
+    /* Cart */
+    .cart-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .cart-item {
+      border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .qty-ctrl { display: flex; align-items: center; gap: 6px; }
+    .qty-btn { padding: 3px 9px; border: 1px solid var(--border); background: #fff; border-radius: 7px; }
+    .totals { border-top: 1px solid var(--border); padding-top: 10px; font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
+    .tot-row { display: flex; justify-content: space-between; }
+    .tot-strong { font-weight: 800; font-size: 15px; margin-top: 4px; }
+
+    /* Explore / Orders / Evals */
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+    .toolbar input { flex: 1; min-width: 180px; }
+    .rest-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; padding: 16px; }
+    .rest-card { border: 1px solid var(--border); border-radius: 12px; padding: 12px; background: #fff; display: flex; flex-direction: column; gap: 6px; }
+    .timeline { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .step-pill { padding: 4px 8px; border-radius: 6px; font-size: 11px; border: 1px solid var(--border); color: var(--text-muted); }
+    .step-done { background: var(--ok-soft); color: var(--ok); border-color: #BBF7D0; }
+    .step-active { background: var(--accent-soft); color: var(--accent); border-color: #FED7AA; font-weight: 700; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+    .kpi { background: var(--surface-muted); border-radius: 10px; padding: 10px 12px; }
+    .kpi-num { font-size: 20px; font-weight: 800; }
+    .kpi-lbl { font-size: 11px; color: var(--text-muted); }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--surface-muted); font-weight: 700; }
+
+    /* Modal */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(20, 15, 12, 0.45);
+      display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 50;
+    }
+    .modal {
+      width: 100%; max-width: 460px; background: #fff; border-radius: 16px;
+      border: 1px solid var(--border); padding: 20px; box-shadow: 0 12px 40px rgba(0,0,0,0.18);
+    }
+    .toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      background: #1F1A17; color: #fff; padding: 9px 16px; border-radius: 10px;
+      font-size: 13px; z-index: 60; box-shadow: var(--shadow);
+    }
+  </style>
+</head>
+<body>
+  <div id="auth-screen" class="auth-wrap">
+    <div class="auth-card">
+      <div class="brand-row">
+        <div class="brand-mark">TG</div>
+        <div>
+          <div class="brand-title">Twiggy Genie</div>
+          <div class="brand-sub">Python + FastAPI + Streamable HTTP MCP</div>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button id="tab-login" class="tab-btn active" type="button">Sign in</button>
+        <button id="tab-signup" class="tab-btn" type="button">Create account</button>
+      </div>
+
+      <div id="auth-err" class="err-banner hidden"></div>
+
+      <form id="login-form">
+        <div class="field"><label>Email</label><input id="login-email" type="email" required value="ananya@twiggy.local" /></div>
+        <div class="field"><label>Password</label><input id="login-pass" type="password" required value="TwiggyDemo!2026" /></div>
+        <button class="btn-primary" style="width:100%" type="submit">Sign in</button>
+      </form>
+
+      <form id="signup-form" class="hidden">
+        <div class="field"><label>Full name</label><input id="su-name" required placeholder="Aarav Sharma" /></div>
+        <div class="field"><label>Email</label><input id="su-email" type="email" required placeholder="you@example.com" /></div>
+        <div class="field"><label>Password</label><input id="su-pass" type="password" required minlength="6" placeholder="Min 6 characters" /></div>
+        <div class="field"><label>Delivery address</label><input id="su-addr" required placeholder="Indiranagar, Bengaluru" /></div>
+        <div class="row-2">
+          <div class="field">
+            <label>City</label>
+            <select id="su-city">
+              <option>Bengaluru</option><option>Mumbai</option><option>Delhi</option>
+              <option>Hyderabad</option><option>Chennai</option><option>Pune</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Diet</label>
+            <select id="su-diet">
+              <option value="veg">Veg</option><option value="jain">Jain</option>
+              <option value="eggetarian">Eggetarian</option><option value="nonveg">Non-veg</option>
+            </select>
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field"><label>Allergens (comma separated)</label><input id="su-allergens" placeholder="peanut, dairy" /></div>
+          <div class="field"><label>Budget (₹)</label><input id="su-budget" type="number" value="500" min="50" /></div>
+        </div>
+        <button class="btn-primary" style="width:100%" type="submit">Create account</button>
+      </form>
+
+      <div class="demo-box">
+        <div><strong>Demo user:</strong> ananya@twiggy.local (Veg, peanut allergy)</div>
+        <button id="demo-btn" class="btn-ghost" type="button" style="padding:5px 9px;font-size:12px;">Use Demo</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="app-screen" class="hidden">
+    <header class="topbar">
+      <div class="brand-row" style="margin:0;">
+        <div class="brand-mark" style="width:30px;height:30px;font-size:13px;">TG</div>
+        <div>
+          <div style="font-weight:800;font-size:15px;">Twiggy Genie</div>
+          <div style="font-size:11px;color:var(--text-muted);">FastAPI · /mcp</div>
+        </div>
+      </div>
+
+      <nav class="nav-group">
+        <button class="nav-btn active" data-view="chat" type="button">Genie Chat</button>
+        <button class="nav-btn" data-view="explore" type="button">Explore</button>
+        <button class="nav-btn" data-view="orders" type="button">Orders</button>
+        <button class="nav-btn" data-view="evals" type="button">Evals</button>
+      </nav>
+
+      <div class="user-meta">
+        <select id="lang-select" style="width:auto;padding:5px 8px;font-size:12px;">
+          <option value="en">EN</option>
+          <option value="hinglish">Hinglish</option>
+          <option value="hi">Hindi</option>
+        </select>
+        <span id="profile-chip" class="badge"></span>
+        <button id="logout-btn" class="btn-ghost" type="button" style="padding:5px 9px;font-size:12px;">Sign out</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section>
+        <!-- Chat View -->
+        <div id="view-chat" class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Genie Assistant</div>
+              <div id="chat-sub" class="panel-sub">Streaming replies with visible MCP tool traces</div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button id="group-btn" class="btn-ghost" type="button" style="font-size:12px;padding:6px 10px;">Group Link</button>
+              <button id="clear-chat-btn" class="btn-ghost" type="button" style="font-size:12px;padding:6px 10px;">Clear</button>
+            </div>
+          </div>
+          <div class="quick-prompts">
+            <button class="quick-btn" data-prompt="Find spicy veg dishes under ₹350" type="button">Spicy veg &lt; ₹350</button>
+            <button class="quick-btn" data-prompt="Show top rated open South Indian restaurants" type="button">South Indian kitchens</button>
+            <button class="quick-btn" data-prompt="Something nice" type="button">Test ambiguity</button>
+            <button class="quick-btn" data-prompt="Preview my cart" type="button">Preview cart</button>
+          </div>
+          <div id="chat-list" class="chat-list"></div>
+          <div id="voice-status" class="hidden" style="padding:0 14px 6px;font-size:12px;color:var(--accent);"></div>
+          <form id="chat-form" class="chat-composer">
+            <button id="mic-btn" class="btn-ghost" type="button" title="Record voice input">Mic</button>
+            <input id="chat-input" placeholder="Ask Genie in English, Hinglish, or Hindi..." />
+            <button id="send-btn" class="btn-primary" type="submit">Send</button>
+          </form>
+        </div>
+
+        <!-- Explore View -->
+        <div id="view-explore" class="panel hidden">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Explore Kitchens</div>
+              <div class="panel-sub">120 seeded restaurants · 3,000 dishes · closed kitchens blocked</div>
+            </div>
+          </div>
+          <div class="toolbar">
+            <input id="exp-query" placeholder="Search restaurant or cuisine..." />
+            <label style="display:flex;align-items:center;gap:6px;font-size:12px;white-space:nowrap;">
+              <input id="exp-open" type="checkbox" checked style="width:auto;" /> Open only
+            </label>
+            <button id="exp-search-btn" class="btn-primary" type="button">Search</button>
+          </div>
+          <div id="exp-results" class="rest-grid"></div>
+          <div id="exp-menu" class="hidden" style="border-top:1px solid var(--border);padding:14px 16px;"></div>
+        </div>
+
+        <!-- Orders View -->
+        <div id="view-orders" class="panel hidden">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Orders &amp; Live Tracking</div>
+              <div class="panel-sub">Simulated SSE lifecycle: PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED</div>
+            </div>
+            <button id="refresh-orders-btn" class="btn-ghost" type="button" style="font-size:12px;">Refresh</button>
+          </div>
+          <div id="orders-list" style="padding:14px 16px;display:flex;flex-direction:column;gap:12px;"></div>
+        </div>
+
+        <!-- Evals View -->
+        <div id="view-evals" class="panel hidden">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Automated Guardrail Evals</div>
+              <div class="panel-sub">Verify 25–40 sample intents end-to-end against code-enforced guardrails</div>
+            </div>
+            <button id="run-eval-btn" class="btn-primary" type="button">Run 30 Intents</button>
+          </div>
+          <div id="eval-summary" class="kpi-grid"></div>
+          <div style="overflow-x:auto;padding:0 16px 16px;">
+            <table id="eval-table">
+              <thead><tr><th>#</th><th>Intent</th><th>City / Diet</th><th>Status</th><th>Tools</th><th>Summary</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Live Cart Sidebar -->
+      <aside class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Live Cart</div>
+            <div id="cart-rest" class="panel-sub">No restaurant selected</div>
+          </div>
+          <button id="clear-cart-btn" class="btn-ghost" type="button" style="font-size:12px;padding:4px 9px;">Clear</button>
+        </div>
+        <div id="cart-body" class="cart-body"></div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Review Order Modal -->
+  <div id="preview-modal" class="modal-bg hidden">
+    <div class="modal">
+      <div class="panel-title" style="margin-bottom:4px;">Confirm Order</div>
+      <div id="pv-sub" class="panel-sub" style="margin-bottom:12px;"></div>
+      <div id="pv-items" style="margin-bottom:12px;display:flex;flex-direction:column;gap:6px;"></div>
+      <div id="pv-hv-wrap" class="hidden" style="background:var(--warn-soft);border:1px solid #FDE047;padding:10px;border-radius:10px;margin-bottom:12px;font-size:12px;">
+        <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;">
+          <input id="pv-hv-check" type="checkbox" style="width:auto;margin-top:2px;" />
+          <span><strong>High-value order (&gt; ₹2,000):</strong> I explicitly confirm placing this order.</span>
+        </label>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button id="pv-cancel" class="btn-ghost" type="button">Cancel</button>
+        <button id="pv-confirm" class="btn-primary" type="button">Place Order</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const state = {
+      token: localStorage.getItem('tg_py_token') || '',
+      user: null,
+      cart: null,
+      preview: null,
+      mediaRecorder: null,
+      audioChunks: [],
+      orderStreams: {},
+    };
+
+    function el(tag, attrs = {}, children = []) {
+      const node = document.createElement(tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        if (k === 'class') node.className = v;
+        else if (k === 'text') node.textContent = v;
+        else if (k.startsWith('on') && typeof v === 'function') node.addEventListener(k.slice(2), v);
+        else if (v !== undefined && v !== null && v !== false) node.setAttribute(k, v === true ? '' : String(v));
+      }
+      for (const ch of Array.isArray(children) ? children : [children]) {
+        if (ch === null || ch === undefined || ch === false) continue;
+        node.appendChild(typeof ch === 'string' ? document.createTextNode(ch) : ch);
+      }
+      return node;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => t.classList.add('hidden'), 3200);
+    }
+
+    async function api(path, opts = {}) {
+      const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+      if (state.token) headers.Authorization = `Bearer ${state.token}`;
+      const res = await fetch(path, { ...opts, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = (data.detail && (typeof data.detail === 'string' ? data.detail : data.detail.error)) || data.error || `Request failed (${res.status})`;
+        throw new Error(msg);
+      }
+      return data;
+    }
+
+    function showAuth() {
+      document.getElementById('auth-screen').classList.remove('hidden');
+      document.getElementById('app-screen').classList.add('hidden');
+    }
+
+    function showApp() {
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('app-screen').classList.remove('hidden');
+      const u = state.user;
+      document.getElementById('profile-chip').textContent = `${u.city} · ${u.diet} · ₹${u.budget}`;
+      document.getElementById('lang-select').value = u.language || 'en';
+    }
+
+    async function bootstrap() {
+      if (!state.token) return showAuth();
+      try {
+        const me = await api('/api/me');
+        state.user = me.user;
+        showApp();
+        await Promise.all([loadCart(), loadHistory(), loadRestaurants(), loadOrders()]);
+      } catch {
+        localStorage.removeItem('tg_py_token');
+        state.token = '';
+        showAuth();
+      }
+    }
+
+    // Auth tabs
+    document.getElementById('tab-login').addEventListener('click', () => {
+      document.getElementById('tab-login').classList.add('active');
+      document.getElementById('tab-signup').classList.remove('active');
+      document.getElementById('login-form').classList.remove('hidden');
+      document.getElementById('signup-form').classList.add('hidden');
+    });
+    document.getElementById('tab-signup').addEventListener('click', () => {
+      document.getElementById('tab-signup').classList.add('active');
+      document.getElementById('tab-login').classList.remove('active');
+      document.getElementById('signup-form').classList.remove('hidden');
+      document.getElementById('login-form').classList.add('hidden');
+    });
+    document.getElementById('demo-btn').addEventListener('click', () => {
+      document.getElementById('login-email').value = 'ananya@twiggy.local';
+      document.getElementById('login-pass').value = 'TwiggyDemo!2026';
+      document.getElementById('login-form').requestSubmit();
+    });
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const err = document.getElementById('auth-err');
+      err.classList.add('hidden');
+      try {
+        const data = await api('/api/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({
+            email: document.getElementById('login-email').value,
+            password: document.getElementById('login-pass').value,
+          }),
+        });
+        state.token = data.token;
+        state.user = data.user;
+        localStorage.setItem('tg_py_token', data.token);
+        await bootstrap();
+      } catch (ex) {
+        err.textContent = ex.message;
+        err.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('signup-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const err = document.getElementById('auth-err');
+      err.classList.add('hidden');
+      try {
+        const allergens = document.getElementById('su-allergens').value.split(',').map(s => s.trim()).filter(Boolean);
+        const data = await api('/api/auth/signup', {
+          method: 'POST',
+          body: JSON.stringify({
+            name: document.getElementById('su-name').value,
+            email: document.getElementById('su-email').value,
+            password: document.getElementById('su-pass').value,
+            address: document.getElementById('su-addr').value,
+            city: document.getElementById('su-city').value,
+            diet: document.getElementById('su-diet').value,
+            allergens,
+            budget: Number(document.getElementById('su-budget').value || 500),
+          }),
+        });
+        state.token = data.token;
+        state.user = data.user;
+        localStorage.setItem('tg_py_token', data.token);
+        await bootstrap();
+      } catch (ex) {
+        err.textContent = ex.message;
+        err.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+      try { await api('/api/auth/logout', { method: 'POST' }); } catch {}
+      localStorage.removeItem('tg_py_token');
+      state.token = '';
+      state.user = null;
+      Object.values(state.orderStreams).forEach(s => s.close());
+      state.orderStreams = {};
+      showAuth();
+    });
+
+    document.getElementById('lang-select').addEventListener('change', async (e) => {
+      try {
+        const data = await api('/api/profile', {
+          method: 'PATCH',
+          body: JSON.stringify({ language: e.target.value }),
+        });
+        state.user = data.user;
+        showToast(`Language updated to ${e.target.value}`);
+      } catch (ex) {
+        showToast(ex.message);
+      }
+    });
+
+    // Navigation
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const v = btn.dataset.view;
+        ['chat', 'explore', 'orders', 'evals'].forEach(name => {
+          document.getElementById(`view-${name}`).classList.toggle('hidden', name !== v);
+        });
+        if (v === 'orders') loadOrders();
+      });
+    });
+
+    // Cart
+    async function loadCart() {
+      const data = await api('/api/cart');
+      renderCart(data.cart);
+    }
+
+    function renderCart(cart) {
+      state.cart = cart;
+      const body = document.getElementById('cart-body');
+      const rest = document.getElementById('cart-rest');
+      body.textContent = '';
+      if (!cart || !cart.items || cart.items.length === 0) {
+        rest.textContent = 'No restaurant selected';
+        body.appendChild(el('div', { class: 'panel-sub', text: 'Your cart is empty. Add a safe dish from Genie Chat or Explore.' }));
+        return;
+      }
+      rest.textContent = `${cart.restaurant_name} · ETA ~${cart.eta_minutes} min`;
+      for (const item of cart.items) {
+        body.appendChild(
+          el('div', { class: 'cart-item' }, [
+            el('div', {}, [
+              el('div', { style: 'font-weight:600;font-size:13px;', text: item.dish_name }),
+              el('div', { class: 'dish-meta', text: `₹${item.unit_price} × ${item.quantity} = ₹${item.line_total}` }),
+            ]),
+            el('div', { class: 'qty-ctrl' }, [
+              el('button', { class: 'qty-btn', text: '−', onclick: () => updateQty(item.dish_id, item.quantity - 1) }),
+              el('span', { text: String(item.quantity), style: 'min-width:16px;text-align:center;' }),
+              el('button', { class: 'qty-btn', text: '+', onclick: () => updateQty(item.dish_id, item.quantity + 1) }),
+            ]),
+          ])
+        );
+      }
+      body.appendChild(
+        el('div', { class: 'totals' }, [
+          el('div', { class: 'tot-row' }, [el('span', { text: 'Subtotal' }), el('span', { text: `₹${cart.subtotal}` })]),
+          el('div', { class: 'tot-row' }, [el('span', { text: 'Delivery' }), el('span', { text: cart.delivery_fee === 0 ? 'FREE' : `₹${cart.delivery_fee}` })]),
+          el('div', { class: 'tot-row' }, [el('span', { text: 'GST (5%)' }), el('span', { text: `₹${cart.taxes}` })]),
+          el('div', { class: 'tot-row tot-strong' }, [el('span', { text: 'Total' }), el('span', { text: `₹${cart.total}` })]),
+        ])
+      );
+      if (cart.over_budget) {
+        body.appendChild(el('div', { class: 'badge badge-warn', text: `Over your ₹${cart.budget} budget` }));
+      }
+      if (cart.requires_high_value_confirm) {
+        body.appendChild(el('div', { class: 'badge badge-bad', text: 'High-value (>₹2,000) re-confirm required' }));
+      }
+      body.appendChild(
+        el('button', { class: 'btn-primary', text: 'Review & Place Order', onclick: openPreviewModal })
+      );
+    }
+
+    async function addToCart(dishId, qty = 1) {
+      try {
+        const data = await api('/api/cart/items', { method: 'POST', body: JSON.stringify({ dish_id: dishId, quantity: qty }) });
+        renderCart(data.cart);
+        showToast('Added to cart');
+      } catch (ex) {
+        showToast(ex.message);
+      }
+    }
+
+    async function updateQty(dishId, qty) {
+      try {
+        const data = await api(`/api/cart/items/${dishId}`, { method: 'PATCH', body: JSON.stringify({ quantity: Math.max(0, qty) }) });
+        renderCart(data.cart);
+      } catch (ex) {
+        showToast(ex.message);
+      }
+    }
+
+    document.getElementById('clear-cart-btn').addEventListener('click', async () => {
+      try {
+        const data = await api('/api/cart', { method: 'DELETE' });
+        renderCart(data.cart);
+      } catch (ex) {
+        showToast(ex.message);
+      }
+    });
+
+    async function openPreviewModal() {
+      try {
+        const data = await api('/api/orders/preview', { method: 'POST' });
+        const p = data.preview;
+        state.preview = p;
+        document.getElementById('pv-sub').textContent = `${p.restaurant_name} · ID ${p.confirmation_id} · ETA ${p.eta_minutes} min`;
+        const itemsEl = document.getElementById('pv-items');
+        itemsEl.textContent = '';
+        for (const it of p.items) {
+          itemsEl.appendChild(el('div', { class: 'tot-row' }, [
+            el('span', { text: `${it.quantity}× ${it.dish_name}` }),
+            el('span', { text: `₹${it.line_total}` }),
+          ]));
+        }
+        itemsEl.appendChild(el('div', { class: 'tot-row tot-strong', style: 'border-top:1px solid var(--border);padding-top:6px;' }, [
+          el('span', { text: 'Total payable' }),
+          el('span', { text: `₹${p.total}` }),
+        ]));
+        const hv = document.getElementById('pv-hv-wrap');
+        document.getElementById('pv-hv-check').checked = false;
+        hv.classList.toggle('hidden', !p.requires_high_value_confirm);
+        document.getElementById('preview-modal').classList.remove('hidden');
+      } catch (ex) {
+        showToast(ex.message);
+      }
+    }
+
+    document.getElementById('pv-cancel').addEventListener('click', () => {
+      document.getElementById('preview-modal').classList.add('hidden');
+    });
+
+    document.getElementById('pv-confirm').addEventListener('click', async () => {
+      if (!state.preview) return;
+      const confirmHv = document.getElementById('pv-hv-check').checked;
+      try {
+        const data = await api('/api/orders/place', {
+          method: 'POST',
+          body: JSON.stringify({ confirmation_id: state.preview.confirmation_id, confirm_high_value: confirmHv }),
+        });
+        document.getElementById('preview-modal').classList.add('hidden');
+        state.preview = null;
+        await Promise.all([loadCart(), loadOrders()]);
+        showToast(`Order ${data.order.id} placed!`);
+      } catch (ex) {
+        showToast(ex.message);
+      }
+    });
+
+    // Chat
+    async function loadHistory() {
+      const data = await api('/api/chat/history');
+      const list = document.getElementById('chat-list');
+      list.textContent = '';
+      if (!data.messages || data.messages.length === 0) {
+        list.appendChild(el('div', { class: 'msg msg-ai', text: `Hi ${state.user.name}! Ask me for food in ${state.user.city} (${state.user.diet}). Every allergy & confirmation guardrail is enforced in code.` }));
+        return;
+      }
+      for (const m of data.messages) appendMessageNode(m);
+      list.scrollTop = list.scrollHeight;
+    }
+
+    function appendMessageNode(msg) {
+      const list = document.getElementById('chat-list');
+      const cls = msg.role === 'user' ? 'msg msg-user' : 'msg msg-ai';
+      const box = el('div', { class: cls });
+      const textEl = el('div', { text: msg.text || '' });
+      box.appendChild(textEl);
+
+      if (msg.role === 'assistant' && msg.text) {
+        const speakBtn = el('button', {
+          class: 'btn-ghost',
+          text: 'Speak',
+          style: 'font-size:11px;padding:3px 8px;margin-top:6px;',
+          onclick: () => speakText(msg.text),
+        });
+        box.appendChild(speakBtn);
+      }
+
+      if (msg.traces && msg.traces.length > 0) {
+        const details = el('details', { class: 'trace-box' }, [
+          el('summary', { style: 'cursor:pointer;font-weight:600;', text: `${msg.traces.length} tool call(s)` }),
+          ...msg.traces.map(t => el('div', { class: 'trace-item' }, [
+            el('span', { text: `${t.tool}: ${t.summary}` }),
+            el('span', { class: `badge ${t.status === 'ok' ? 'badge-ok' : 'badge-bad'}`, text: t.status }),
+          ])),
+        ]);
+        box.appendChild(details);
+      }
+
+      if (msg.dishes && msg.dishes.length > 0) {
+        box.appendChild(el('div', { class: 'cards-grid' }, msg.dishes.map(d =>
+          el('div', { class: 'dish-card' }, [
+            el('div', {}, [
+              el('div', { class: 'dish-name', text: d.name }),
+              el('div', { class: 'dish-meta', text: `${d.restaurant_name} · ₹${d.price} · ${d.eta_minutes} min` }),
+            ]),
+            d.safe_for_user
+              ? el('button', { class: 'btn-primary', style: 'padding:5px 9px;font-size:12px;', text: 'Add to cart', onclick: () => addToCart(d.id, 1) })
+              : el('span', { class: 'badge badge-bad', text: d.guardrail_reason || 'Blocked' }),
+          ])
+        )));
+      }
+
+      list.appendChild(box);
+      list.scrollTop = list.scrollHeight;
+      return { box, textEl };
+    }
+
+    async function sendChat(text) {
+      const clean = text.trim();
+      if (!clean) return;
+      appendMessageNode({ role: 'user', text: clean });
+      const { box, textEl } = appendMessageNode({ role: 'assistant', text: 'Thinking...' });
+      let acc = '';
+      const liveTraces = [];
+      let traceContainer = null;
+
+      try {
+        const res = await fetch('/api/chat/stream', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${state.token}` },
+          body: JSON.stringify({ message: clean }),
+        });
+        if (!res.ok) throw new Error(`Chat failed (${res.status})`);
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const frames = buffer.split('\n\n');
+          buffer = frames.pop() || '';
+          for (const frame of frames) {
+            let evt = 'message';
+            let dataStr = '';
+            for (const line of frame.split('\n')) {
+              if (line.startsWith('event:')) evt = line.slice(6).trim();
+              else if (line.startsWith('data:')) dataStr += line.slice(5).trim();
+            }
+            if (!dataStr) continue;
+            const payload = JSON.parse(dataStr);
+            if (evt === 'token') {
+              acc += payload;
+              textEl.textContent = acc;
+            } else if (evt === 'tool_result') {
+              liveTraces.push(payload);
+              if (!traceContainer) {
+                traceContainer = el('div', { class: 'trace-box' });
+                box.appendChild(traceContainer);
+              }
+              traceContainer.appendChild(el('div', { class: 'trace-item' }, [
+                el('span', { text: `${payload.tool}: ${payload.summary}` }),
+                el('span', { class: `badge ${payload.status === 'ok' ? 'badge-ok' : 'badge-bad'}`, text: payload.status }),
+              ]));
+            } else if (evt === 'cart_update') {
+              renderCart(payload);
+            } else if (evt === 'preview' && payload) {
+              state.preview = payload;
+            } else if (evt === 'done') {
+              box.remove();
+              appendMessageNode(payload);
+            } else if (evt === 'error') {
+              textEl.textContent = payload.message || 'Chat error.';
+            }
+          }
+        }
+      } catch (ex) {
+        textEl.textContent = ex.message;
+      }
+    }
+
+    document.getElementById('chat-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inp = document.getElementById('chat-input');
+      const val = inp.value;
+      inp.value = '';
+      sendChat(val);
+    });
+    document.querySelectorAll('.quick-btn').forEach(btn => {
+      btn.addEventListener('click', () => sendChat(btn.dataset.prompt));
+    });
+    document.getElementById('clear-chat-btn').addEventListener('click', async () => {
+      await api('/api/chat/history', { method: 'DELETE' });
+      await loadHistory();
+    });
+    document.getElementById('group-btn').addEventListener('click', async () => {
+      try {
+        const data = await api('/api/group', { method: 'POST' });
+        showToast(`Group code created: ${data.group.share_code}`);
+      } catch (ex) {
+        showToast(ex.message);
+      }
+    });
+
+    // Voice STT & TTS
+    async function speakText(text) {
+      try {
+        const data = await api('/api/voice/speak', {
+          method: 'POST',
+          body: JSON.stringify({ text, language: state.user.language || 'en' }),
+        });
+        const audio = new Audio(`data:${data.mimeType};base64,${data.audioBase64}`);
+        await audio.play();
+      } catch (ex) {
+        showToast(ex.message);
+      }
+    }
+
+    document.getElementById('mic-btn').addEventListener('click', async () => {
+      const status = document.getElementById('voice-status');
+      const btn = document.getElementById('mic-btn');
+      if (state.mediaRecorder && state.mediaRecorder.state === 'recording') {
+        state.mediaRecorder.stop();
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        state.audioChunks = [];
+        const mr = new MediaRecorder(stream);
+        state.mediaRecorder = mr;
+        mr.ondataavailable = (e) => { if (e.data.size > 0) state.audioChunks.push(e.data); };
+        mr.onstop = async () => {
+          stream.getTracks().forEach(t => t.stop());
+          btn.textContent = 'Mic';
+          status.textContent = 'Transcribing voice...';
+          const blob = new Blob(state.audioChunks, { type: mr.mimeType || 'audio/webm' });
+          const reader = new FileReader();
+          reader.onloadend = async () => {
+            try {
+              const rawResult = String(reader.result || '');
+              const base64Data = rawResult.includes(',') ? rawResult.split(',', 2)[1] : rawResult;
+              const baseMime = (blob.type || 'audio/webm').split(';')[0].trim() || 'audio/webm';
+              const res = await api('/api/voice/transcribe', {
+                method: 'POST',
+                body: JSON.stringify({ audioBase64: base64Data, mimeType: baseMime, language: state.user.language || 'en' }),
+              });
+              document.getElementById('chat-input').value = res.text;
+              status.classList.add('hidden');
+            } catch (ex) {
+              status.textContent = ex.message;
+            }
+          };
+          reader.readAsDataURL(blob);
+        };
+        mr.start();
+        btn.textContent = 'Stop';
+        status.textContent = 'Listening... click Stop when done.';
+        status.classList.remove('hidden');
+      } catch (ex) {
+        status.textContent = `Mic error: ${ex.message}`;
+        status.classList.remove('hidden');
+      }
+    });
+
+    // Explore
+    async function loadRestaurants() {
+      const q = document.getElementById('exp-query').value.trim();
+      const onlyOpen = document.getElementById('exp-open').checked;
+      const params = new URLSearchParams({ only_open: String(onlyOpen), limit: '24' });
+      if (q) params.set('query', q);
+      const data = await api(`/api/restaurants?${params.toString()}`);
+      const grid = document.getElementById('exp-results');
+      grid.textContent = '';
+      for (const r of data.restaurants || []) {
+        grid.appendChild(el('div', { class: 'rest-card' }, [
+          el('div', { style: 'display:flex;justify-content:space-between;gap:6px;' }, [
+            el('div', { style: 'font-weight:700;', text: r.name }),
+            el('span', { class: `badge ${r.is_open ? 'badge-ok' : 'badge-bad'}`, text: r.is_open ? `${r.rating}★` : 'Closed' }),
+          ]),
+          el('div', { class: 'dish-meta', text: `${r.cuisine} · ${r.eta_minutes} min · ~₹${r.avg_price}` }),
+          el('div', { class: 'dish-meta', text: r.description }),
+          el('button', { class: 'btn-ghost', text: 'View Menu', style: 'margin-top:4px;font-size:12px;', onclick: () => loadMenu(r.id) }),
+        ]));
+      }
+    }
+
+    async function loadMenu(restaurantId) {
+      const data = await api(`/api/restaurants/${restaurantId}/menu`);
+      const wrap = document.getElementById('exp-menu');
+      wrap.classList.remove('hidden');
+      wrap.textContent = '';
+      wrap.appendChild(el('div', { class: 'panel-title', text: `${data.restaurant.name} Menu (${data.dishes.length})` }));
+      wrap.appendChild(el('div', { class: 'cards-grid', style: 'margin-top:10px;' }, data.dishes.map(d =>
+        el('div', { class: 'dish-card' }, [
+          el('div', {}, [
+            el('div', { class: 'dish-name', text: d.name }),
+            el('div', { class: 'dish-meta', text: `₹${d.price} · ${d.veg_type} · spice ${d.spice_level}/5` }),
+          ]),
+          d.safe_for_user
+            ? el('button', { class: 'btn-primary', style: 'padding:5px 9px;font-size:12px;', text: 'Add', onclick: () => addToCart(d.id, 1) })
+            : el('span', { class: 'badge badge-bad', text: d.guardrail_reason || 'Blocked' }),
+        ])
+      )));
+    }
+    document.getElementById('exp-search-btn').addEventListener('click', loadRestaurants);
+
+    // Orders
+    async function loadOrders() {
+      const data = await api('/api/orders');
+      renderOrders(data.orders || []);
+    }
+
+    function renderOrders(orders) {
+      const list = document.getElementById('orders-list');
+      list.textContent = '';
+      if (orders.length === 0) {
+        list.appendChild(el('div', { class: 'panel-sub', text: 'No orders yet.' }));
+        return;
+      }
+      for (const o of orders) {
+        list.appendChild(el('div', { class: 'rest-card' }, [
+          el('div', { style: 'display:flex;justify-content:space-between;align-items:center;' }, [
+            el('div', { style: 'font-weight:700;', text: `${o.id} · ${o.restaurant_name}` }),
+            el('span', { class: `badge ${o.status === 'CANCELLED' ? 'badge-bad' : 'badge-ok'}`, text: o.status }),
+          ]),
+          el('div', { class: 'dish-meta', text: `₹${o.total} · ${o.items.map(i => `${i.quantity}× ${i.dish_name}`).join(', ')}` }),
+          el('div', { class: 'timeline' }, (o.status_timeline || []).map(s =>
+            el('span', { class: `step-pill ${s.completed ? 'step-done' : (s.active ? 'step-active' : '')}`, text: s.label })
+          )),
+          o.can_cancel ? el('button', { class: 'btn-danger', text: 'Cancel Order', style: 'width:fit-content;margin-top:8px;font-size:12px;', onclick: () => cancelOrder(o.id) }) : null,
+        ]));
+        if (o.status !== 'DELIVERED' && o.status !== 'CANCELLED' && !state.orderStreams[o.id]) {
+          const es = new EventSource(`/api/orders/${o.id}/stream?token=${encodeURIComponent(state.token)}`);
+          es.addEventListener('status', () => loadOrders());
+          es.onerror = () => { es.close(); delete state.orderStreams[o.id]; };
+          state.orderStreams[o.id] = es;
+        }
+      }
+    }
+
+    async function cancelOrder(id) {
+      try {
+        await api(`/api/orders/${id}/cancel`, { method: 'POST' });
+        showToast(`Cancelled ${id}`);
+        await loadOrders();
+      } catch (ex) {
+        showToast(ex.message);
+      }
+    }
+    document.getElementById('refresh-orders-btn').addEventListener('click', loadOrders);
+
+    // Evals
+    document.getElementById('run-eval-btn').addEventListener('click', async () => {
+      const btn = document.getElementById('run-eval-btn');
+      btn.disabled = true;
+      btn.textContent = 'Running...';
+      try {
+        const res = await api('/api/eval/run', { method: 'POST', body: JSON.stringify({ count: 30, mode: 'mcp_deterministic' }) });
+        const sum = document.getElementById('eval-summary');
+        sum.textContent = '';
+        for (const [k, v] of [
+          ['Pass Rate', `${res.pass_rate}% (${res.passed_cases}/${res.total_cases})`],
+          ['Violations', String(res.constraint_violations)],
+          ['Avg Tool Calls', String(res.avg_tool_calls)],
+          ['Avg Latency', `${res.avg_latency_ms} ms`],
+        ]) {
+          sum.appendChild(el('div', { class: 'kpi' }, [
+            el('div', { class: 'kpi-num', text: v }),
+            el('div', { class: 'kpi-lbl', text: k }),
+          ]));
+        }
+        const tbody = document.querySelector('#eval-table tbody');
+        tbody.textContent = '';
+        for (const c of res.cases || []) {
+          tbody.appendChild(el('tr', {}, [
+            el('td', { text: String(c.id) }),
+            el('td', { text: c.text }),
+            el('td', { text: `${c.city} / ${c.diet}` }),
+            el('td', {}, [el('span', { class: `badge ${c.passed ? 'badge-ok' : 'badge-bad'}`, text: c.passed ? 'PASS' : 'FAIL' })]),
+            el('td', { text: String(c.tool_calls) }),
+            el('td', { text: c.summary }),
+          ]));
+        }
+      } catch (ex) {
+        showToast(ex.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Run 30 Intents';
+      }
+    });
+
+    bootstrap();
+  </script>
+</body>
+</html>
